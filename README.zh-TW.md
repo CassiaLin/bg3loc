@@ -12,7 +12,15 @@ BG3Loc 是《博德之門 3》台灣繁體中文重譯的翻譯工具：從你�
 | 要做什麼 | 把 PAK 放進 Mods 資料夾 | 從自己的遊戲提取素材，用 AI agent 翻譯 |
 | 最後產出 | Mod PAK | 自己的 Mod PAK（`install-mod` 自動安裝） |
 
-一般玩家用的現成 Mod 尚未發布。以下說明進階玩家的用法。
+### 一般玩家：安裝現成的 Mod
+
+1. 到 [Releases](https://github.com/CassiaLin/bg3loc/releases) 下載 `BG3LocRetranslation.pak`（標籤是 `mod-v…` 的版本）。
+2. 放進 `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods\`，遊戲語言設為繁體中文。
+3. 重開遊戲即生效，不需要在模組管理器啟用，也不會修改遊戲檔案。要移除時刪掉這個 PAK 即可。
+
+這是非官方的玩家翻譯，以 AI agent 翻譯後再經校對，與 Larian Studios 無關。本工具的 MIT 授權只涵蓋程式碼，不包含這個 Mod：可以免費使用，但請勿轉傳到其他網站，要分享請貼 Releases 連結。
+
+以下說明進階玩家的用法。
 
 - **AI 接手前的一切都由程式產生**：提取、分類（法術、物品、任務、對話……）、對話依劇情順序排列、說話者名稱、格式標記保護、切批次。AI 只負責翻譯。
 - **多個 agent 可以接力或同時工作**：進度、術語、範例都存在檔案裡；一個 agent 額度用完，換另一個接著做。

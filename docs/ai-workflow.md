@@ -195,6 +195,7 @@ bg3loc ai extract --game-dir '<BG3>' --output '<新工作區>' --speakers auto
 | 工具程式碼、文件、合成測試資料 | 可以 | 可以 | 可以 |
 | 遊戲 PAK、語言檔、英文原文、官方譯文（含 `batches/`、`tasks/`、`_bg3loc/units/`、`_bg3loc/work/`） | 不可以 | 不放 | 是 |
 | 整份重建的語言 PAK | 不可以 | 不放 | 是 |
+| 只含譯文的 Mod PAK（`ai mod`／`install-mod` 產生） | 可以（Release 附檔） | 可以 | 是 |
 | 自己的譯文與術語（`_bg3loc/done/`、`terms.json`） | 不放 | 可以備份 | 是 |
 
 ## 測試與 CI
