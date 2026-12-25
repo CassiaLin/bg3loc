@@ -12,7 +12,15 @@ BG3Loc is the translation tool behind the Traditional Chinese (Taiwan) retransla
 | What you do | Put the PAK in the Mods folder | Extract from your own game, translate with AI agents |
 | Result | Mod PAK | Your own mod PAK (`install-mod` installs it) |
 
-The ready-made mod for players is not released yet. The rest of this page is for advanced users.
+### Players: install the ready-made mod
+
+1. Download `BG3LocRetranslation.pak` from [Releases](https://github.com/CassiaLin/bg3loc/releases) (tags `mod-v…`).
+2. Put it in `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods\` and set the game language to Traditional Chinese.
+3. Restart the game. No need to enable it in the mod manager; game files are not changed. To remove it, delete the PAK.
+
+An unofficial fan translation, made with AI agents and then reviewed; not affiliated with Larian Studios. The MIT license covers this tool's code only, not the mod: it is free to use, but please do not re-upload it elsewhere; share the Releases link instead.
+
+The rest of this page is for advanced users.
 
 - **Everything before translation is produced by code**: extraction, classification (spells, items, quests, dialogue, …), dialogue lines in story order, speaker names, markup protection and batching. The AI only translates.
 - **Agents can relay or work in parallel**: progress, terms and examples live in files; when one agent runs out of quota, another continues.
