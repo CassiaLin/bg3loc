@@ -207,6 +207,7 @@ def _export_start(args):
     return Workspace(Path(args.dir)).export_start(Path(args.output))
 
 
+@_guard
 def _revise(args):
     from bg3loc.ai.workspace import Workspace
     return Workspace(Path(args.dir)).revise(Path(args.file), args.agent, args.note)
