@@ -4,6 +4,8 @@
 
 ## 未發布
 
+- 雙模式說明對齊：README 分成「玩家模式」與「開發模式」；進階用法移到 [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)，新增 [docs/TRANSLATION_NOTICE.md](docs/TRANSLATION_NOTICE.md)。
+- 新增玩家安裝程式 `Install_TW_Mod.bat`（`player/install_mod.ps1`）：只用 Windows 內建 PowerShell，從 Releases 下載最新 Mod PAK、核對 SHA-256 後放進 Mods 資料夾；可查看狀態、更新、移除。
 - 兩種模式、同一種成果：一般玩家直接拿翻好的 Mod PAK（另外發布）；進階玩家用本工具，最後以 `install-mod` 產出自己的 Mod PAK。
 - 從本 repo 移除：隨附的譯文包（`translations/`、`glossary/`）、`player` 指令、`ai export-pack`、`Install_TW_Mod.bat`、`tools/package_public.py`。核心術語保留在 `examples/glossary-verified.jsonl`。
 - 新增 `ai revise`：校對後修改已接受的譯文，檢查與 `submit` 相同，並產生改前改後對照。
