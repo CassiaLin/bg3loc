@@ -21,3 +21,6 @@ include README.zh-TW.md
 include CHANGELOG.md
 include CHANGELOG.zh-TW.md
 include LICENSE
+
+graft player
+include Install_TW_Mod.bat

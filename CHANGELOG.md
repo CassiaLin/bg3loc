@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Dual-mode docs: the README is split into player mode and developer mode; advanced usage moved to [docs/DEVELOPER_GUIDE.en.md](docs/DEVELOPER_GUIDE.en.md); added [docs/TRANSLATION_NOTICE.md](docs/TRANSLATION_NOTICE.md).
+- New player installer `Install_TW_Mod.bat` (`player/install_mod.ps1`): uses only the PowerShell built into Windows to download the latest mod PAK from Releases, verify its SHA-256 and put it in the Mods folder; also shows status, updates and removes.
 - Two modes, one output: players get a finished mod PAK (published separately); advanced users use this tool and end with their own mod PAK via `install-mod`.
 - Removed from this repository: the bundled translation pack (`translations/`, `glossary/`), the `player` command, `ai export-pack`, `Install_TW_Mod.bat` and `tools/package_public.py`. The core glossary stays at `examples/glossary-verified.jsonl`.
 - New `ai revise`: replace accepted translations after review, with the same checks as `submit` and a before/after report.

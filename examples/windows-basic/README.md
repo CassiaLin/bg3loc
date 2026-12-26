@@ -16,7 +16,7 @@ Use a small scope of actual UIDs from your own source. UID scope reduces transla
 
 從自己的原文選少量實際 UID；範圍限制回填列，但仍重建完整語言檔／套件。儲存並關閉回填檔後執行 Validate → Rebuild → 預設 Dry-run；失敗即停止。歷史成果不代表目前可安裝，本範例不授權 Apply／Rollback。
 
-> Note: This example illustrates the low-level `validate` / `rebuild` single-row return JSONL format with synthetic data. For the standard AI translation workflow, see [README.md](../../README.md), [README.zh-TW.md](../../README.zh-TW.md), [AI workflow spec](../../docs/ai-workflow.md), and [examples/glossary-verified.jsonl](../glossary-verified.jsonl).
+> Note: This example illustrates the low-level `validate` / `rebuild` single-row return JSONL format with synthetic data. For the standard AI translation workflow, see the [developer guide](../../docs/DEVELOPER_GUIDE.en.md) ([繁體中文](../../docs/DEVELOPER_GUIDE.md)), [AI workflow spec](../../docs/ai-workflow.md), and [examples/glossary-verified.jsonl](../glossary-verified.jsonl).
 
 - [README (English)](../../README.md)
 - [說明文件（繁體中文）](../../README.zh-TW.md)
