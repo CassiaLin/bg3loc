@@ -9,6 +9,7 @@
 - 兩種模式、同一種成果：一般玩家直接拿翻好的 Mod PAK（另外發布）；進階玩家用本工具，最後以 `install-mod` 產出自己的 Mod PAK。
 - 從本 repo 移除：隨附的譯文包（`translations/`、`glossary/`）、`player` 指令、`ai export-pack`、`Install_TW_Mod.bat`、`tools/package_public.py`。核心術語保留在 `examples/glossary-verified.jsonl`。
 - 新增 `ai revise`：校對後修改已接受的譯文，檢查與 `submit` 相同，並產生改前改後對照。
+- `ai revise` 可用 `uid: {ContentUid: 譯文}` 讓合併列的部分 uid 改用另一段譯文，處理同一段英文在不同地方意思不同的情況；改版沿用與起點包都會保留。
 - 移除底層 `install` 指令（會覆蓋遊戲官方語言檔）；請改用 `ai install-mod`。下方提到的復原說明（docs/installer-recovery.zh-TW.md）一併移除。
 - 新增 `ai extract --carry-from`：遊戲改版後從舊工作區建立新工作區，英文沒變的句子沿用原譯文。
 

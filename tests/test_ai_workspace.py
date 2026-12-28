@@ -533,3 +533,71 @@ def test_carry_over_reuses_unchanged_rows_after_a_game_update(tmp_path):
     assert any(r.get("prev", {}).get("zh", "").startswith("擲出火焰") for r in rows)
     with pytest.raises(WorkspaceError):
         new.carry_over(new.root)
+
+
+def _attack_row(ws: Workspace):
+    for b in ws.meta()["batches"]:
+        for i, u in ws.units(b["id"]).items():
+            if u["en"] == "Attack":
+                return b["id"], i
+    raise AssertionError("no Attack row")
+
+
+def test_revise_uid_override_gives_one_uid_its_own_text(tmp_path):
+    ws = make(tmp_path)
+    b, i = _attack_row(ws)
+    ws.submit(write_return(ws, b, [{"id": i, "zh": "攻擊"}]), "codex")
+    fix = ws.root / "fix.jsonl"
+
+    def revise(**extra):
+        fix.write_text(json.dumps({"batch": b, "id": i, "zh": "攻擊", **extra}, ensure_ascii=False) + "\n",
+                       encoding="utf-8")
+        return ws.revise(fix, "claude", note="split")
+
+    assert revise(uid={"h9": "突襲"})["status"] == "fix"  # not one of this row's uids
+    assert revise(uid={"h4": ""})["status"] == "fix"
+    assert revise(uid={"h3": "a", "h4": "b"})["status"] == "fix"  # covering every uid: edit zh instead
+    assert revise(uid=["h4"])["status"] == "fix"
+    res = revise(uid={"h4": "突襲"})
+    assert res["status"] == "ok" and res["changed"] == 1
+    tr = ws.translations()
+    assert tr["h3"]["text"] == "攻擊" and tr["h4"]["text"] == "突襲"
+    rec = ws.done(b)[i]
+    assert rec["uid"] == {"h4": "突襲"} and rec["revised"]["by"] == "claude"
+    assert json.loads(Path(res["report"]).read_text(encoding="utf-8"))["uid"] == {"h4": "突襲"}
+    assert revise(uid={"h4": "突襲"})["changed"] == 0
+    assert revise()["changed"] == 0  # leaving uid out keeps the map
+    assert "uid" in ws.done(b)[i]
+    assert revise(uid={})["changed"] == 1
+    assert "uid" not in ws.done(b)[i] and ws.translations()["h4"]["text"] == "攻擊"
+
+
+def test_uid_override_survives_carry_over_and_start_pack(tmp_path):
+    old = make(tmp_path / "a")
+    b, i = _attack_row(old)
+    old.submit(write_return(old, b, [{"id": i, "zh": "攻擊"}]), "codex")
+    fix = old.root / "fix.jsonl"
+    fix.write_text(json.dumps({"batch": b, "id": i, "zh": "攻擊", "uid": {"h4": "突襲"}}, ensure_ascii=False) + "\n",
+                   encoding="utf-8")
+    assert old.revise(fix, "claude")["status"] == "ok"
+
+    def fresh(name, aligned=ALIGNED):
+        ws = Workspace(tmp_path / name / "ws")
+        ws.create(build_units(aligned, "English", "ChineseTraditional", classify_mappings(MAPPINGS)),
+                  source="English", target="ChineseTraditional", extra={"fingerprint": {}})
+        return ws
+
+    new = fresh("b")
+    new.carry_over(old.root)
+    assert new.translations()["h4"]["text"] == "突襲" and new.translations()["h3"]["text"] == "攻擊"
+    pack = tmp_path / "start.jsonl.gz"
+    old.export_start(pack)
+    seeded = fresh("c")
+    seeded.carry_over(pack)
+    assert seeded.translations()["h4"]["text"] == "突襲"
+    # the overridden uid is gone after the update: the override is dropped
+    gone = fresh("d", [r for r in ALIGNED if r["contentUid"] != "h4"] + [row("h10", "Attack")])
+    gone.carry_over(old.root)
+    tr = gone.translations()
+    assert tr["h3"]["text"] == "攻擊" and tr["h10"]["text"] == "攻擊"
+    assert all("uid" not in rec for bb in gone.meta()["batches"] for rec in gone.done(bb["id"]).values())

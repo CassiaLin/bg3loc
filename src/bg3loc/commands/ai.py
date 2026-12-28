@@ -48,7 +48,7 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     s.set_defaults(handler=_submit)
 
     rv = sub.add_parser("revise", help="Replace accepted translations after review (checked like submit)")
-    rv.add_argument("file", help="JSONL, one {\"batch\",\"id\",\"zh\"[,\"before\",\"noterm\",\"resolve\"]} per line; resolve=true clears the q flag")
+    rv.add_argument("file", help="JSONL, one {\"batch\",\"id\",\"zh\"[,\"before\",\"noterm\",\"resolve\",\"uid\"]} per line; resolve=true clears the q flag; uid={ContentUid: zh} gives some of the row's uids their own text")
     rv.add_argument("--dir", default=".")
     rv.add_argument("--agent", required=True, help="Who made the revision")
     rv.add_argument("--note", default="", help="Reason, kept with each revised row")
