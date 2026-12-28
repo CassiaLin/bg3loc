@@ -75,6 +75,8 @@ def _read_start_pack(path: Path) -> dict[str, Any]:
             for line in f:
                 row = json.loads(line)
                 rec = {"zh": row["zh"], "by": row.get("by", ""), "at": at}
+                if row.get("uid"):
+                    rec["uid"] = row["uid"]
                 for uid in row["uids"]:
                     by_uid[uid] = (row["h"], rec)
                 by_text.setdefault(row["h"], rec)
@@ -540,8 +542,11 @@ class Workspace:
 
     # ------------------------------------------------------------ revise
     def revise(self, path: Path, agent: str, note: str = "") -> dict[str, Any]:
-        """Replace accepted translations after review (JSONL {batch, id, zh, before?, noterm?, resolve?}).
-        `resolve: true` clears the row's `q` flag; the note is kept under `qResolved`."""
+        """Replace accepted translations after review (JSONL {batch, id, zh, before?, noterm?, resolve?, uid?}).
+        `resolve: true` clears the row's `q` flag; the note is kept under `qResolved`.
+        `uid: {ContentUid: zh}` gives some of the row's uids their own text (the same
+        English used in different senses); it replaces the row's earlier map, `{}`
+        clears it. Overrides are checked for markup but not for terms."""
         agent = _agent_name(agent)
         rows = _read_jsonl(Path(path))
         with self.lock():
@@ -577,12 +582,29 @@ class Workspace:
                     exempt = set(noterm) if isinstance(noterm, list) else set()
                     exempt |= self.loose_terms(find_terms(u["en"], terms))
                     problems = _text_errors(u, zh) + checks.term_problems(u["en"], zh, terms, exempt)
+                    old_uid = done[i].get("uid") or {}
+                    new_uid = old_uid
+                    if "uid" in r:
+                        new_uid = r["uid"] if isinstance(r["uid"], dict) else None
+                        if new_uid is None:
+                            problems.append("uid 必須是 {ContentUid: 譯文} 物件")
+                        else:
+                            for uid, text in new_uid.items():
+                                if uid not in u["uids"]:
+                                    problems.append(f"uid {uid} 不屬於這一列")
+                                elif not isinstance(text, str) or not text.strip():
+                                    problems.append(f"uid {uid} 的譯文必須是非空字串")
+                                else:
+                                    problems += [f"uid {uid}：{e}" for e in _text_errors(u, text)]
+                            if new_uid and len(new_uid) >= len(u["uids"]):
+                                problems.append("uid 不能涵蓋這一列的全部 uid，請直接改 zh")
                     if problems:
                         errors.append({"batch": b, "id": i, "errors": problems})
                         continue
                     resolve = bool(r.get("resolve")) and "q" in done[i]
-                    if zh != done[i]["zh"] or resolve:
+                    if zh != done[i]["zh"] or new_uid != old_uid or resolve:
                         changes.append({"batch": b, "id": i, "en": u["en"], "before": done[i]["zh"], "after": zh,
+                                        **({"uidBefore": old_uid, "uid": new_uid} if new_uid != old_uid else {}),
                                         **({"resolved": done[i]["q"]} if resolve else {})})
                 plan.append((b, done, changes))
             if errors:
@@ -594,8 +616,13 @@ class Workspace:
                     continue
                 for c in changes:
                     rec = done[c["id"]]
-                    if c["after"] != c["before"]:
+                    if c["after"] != c["before"] or "uid" in c:
                         rec["zh"] = c["after"]
+                        if "uid" in c:
+                            if c["uid"]:
+                                rec["uid"] = c["uid"]
+                            else:
+                                rec.pop("uid", None)
                         rec["revised"] = {"by": agent, "at": stamp, **({"note": note} if note else {})}
                     if "resolved" in c:
                         rec["qResolved"] = {"q": rec.pop("q"), "by": agent, "at": stamp, **({"note": note} if note else {})}
@@ -625,7 +652,8 @@ class Workspace:
                 units = self.units(b["id"])
                 for i, rec in sorted(self.done(b["id"]).items()):
                     u = units[i]
-                    f.write(_dump({"uids": u["uids"], "h": _en_hash(u["en"]), "zh": rec["zh"], "by": rec.get("by", "")}) + "\n")
+                    f.write(_dump({"uids": u["uids"], "h": _en_hash(u["en"]), "zh": rec["zh"], "by": rec.get("by", ""),
+                                   **({"uid": rec["uid"]} if rec.get("uid") else {})}) + "\n")
                     rows += 1
         return {"status": "ok", "output": str(path), "rows": rows, "terms": len(header["terms"])}
 
@@ -683,8 +711,11 @@ class Workspace:
                         rec, how = None, ("changed" if hits else "new")
                     counts[how] += 1
                     if rec is not None:
-                        done[i] = {**{k: v for k, v in rec.items() if k != "id"}, "id": i,
+                        done[i] = {**{k: v for k, v in rec.items() if k not in ("id", "uid")}, "id": i,
                                    "carried": {"from": str(src), "at": stamp, "match": how}}
+                        kept = {uid: t for uid, t in (rec.get("uid") or {}).items() if uid in u["uids"]}
+                        if kept and len(kept) < len(u["uids"]):
+                            done[i]["uid"] = kept
                         touched_done = True
                     elif hits:
                         en, prev = hits[0]
@@ -816,12 +847,17 @@ class Workspace:
             units = self.units(b["id"])
             for i, rec in self.done(b["id"]).items():
                 u = units[i]
-                decoded = markup.decode(rec["zh"], markup.Encoded.from_dict(u["t"], u["m"]))
-                problems = markup.check(u["en"], decoded)
-                if problems:
-                    raise WorkspaceError("STORED_TRANSLATION_INVALID", f"{b['id']} id {i}: {'；'.join(problems)}")
+                enc = markup.Encoded.from_dict(u["t"], u["m"])
+                texts: dict[str, str] = {}
+                for zh in {rec["zh"], *(rec.get("uid") or {}).values()}:
+                    decoded = markup.decode(zh, enc)
+                    problems = markup.check(u["en"], decoded)
+                    if problems:
+                        raise WorkspaceError("STORED_TRANSLATION_INVALID", f"{b['id']} id {i}: {'；'.join(problems)}")
+                    texts[zh] = decoded
+                override = rec.get("uid") or {}
                 for uid in u["uids"]:
-                    out[uid] = {"text": decoded, "by": rec["by"]}
+                    out[uid] = {"text": texts[override.get(uid, rec["zh"])], "by": rec["by"]}
         return out
 
 

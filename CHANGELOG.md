@@ -9,6 +9,7 @@
 - Two modes, one output: players get a finished mod PAK (published separately); advanced users use this tool and end with their own mod PAK via `install-mod`.
 - Removed from this repository: the bundled translation pack (`translations/`, `glossary/`), the `player` command, `ai export-pack`, `Install_TW_Mod.bat` and `tools/package_public.py`. The core glossary stays at `examples/glossary-verified.jsonl`.
 - New `ai revise`: replace accepted translations after review, with the same checks as `submit` and a before/after report.
+- `ai revise` accepts `uid: {ContentUid: zh}` to give some uids of a merged row their own text, for the same English used in different senses; kept by carry-over and start packs.
 - Removed the low-level `install` command (it overwrote the game's official language file); use `ai install-mod`. Its recovery notes (docs/installer-recovery.md, referenced below) are removed too.
 - New `ai extract --carry-from`: after a game update, start a workspace from the older one, keeping rows whose English is unchanged.
 

@@ -155,11 +155,12 @@ bg3loc ai extract --game-dir '<BG3>' --output '<新工作區>' --speakers auto
 
 ### 校對後修改：`ai revise`
 
-`ai revise FILE --dir <工作區> --agent <名稱> [--note 原因]`：FILE 每行 `{"batch","id","zh","before"?,"noterm"?,"resolve"?}`。
+`ai revise FILE --dir <工作區> --agent <名稱> [--note 原因]`：FILE 每行 `{"batch","id","zh","before"?,"noterm"?,"resolve"?,"uid"?}`。
 
 - 每列做與 submit 相同的標記、標點與術語檢查；有 `before` 時必須與目前譯文相同（防止覆蓋別人剛改的）。任何一列有錯就整個檔都不套用。
 - 通過後原 `by` 保留，另記 `revised: {by, at, note}`，前後對照寫到 `<工作區>/reports/revised-<時間>.jsonl`。
 - `"resolve": true` 清除該列的 `q` 標記，原本的說明移到 `qResolved` 保留。
+- 同一段英文在不同地方意思不同時（例如 Strength 同時是屬性「力量」和拍照模式的「強度」），用 `"uid": {"<ContentUid>": "譯文"}` 讓這一列的部分 uid 改用另一段譯文，其他 uid 照用 `zh`。只能指定這一列自己的 uid，且不能全部都指定（那樣直接改 `zh`）；這些譯文只檢查標記，不檢查術語。再送一次 `uid` 會整個取代舊的設定，`{}` 清除；沒寫 `uid` 則保留原設定。改版沿用時，已經不在這一列的 uid 會被丟掉。
 - 改譯名時先改 `terms.json`（或用 `ai terms apply`），否則舊譯法會被術語檢查擋下。
 
 ### 重建語言檔：`ai build`
