@@ -171,7 +171,7 @@ bg3loc ai extract --game-dir '<BG3>' --output '<新工作區>' --speakers auto
 
 - `bg3loc ai mod --dir <工作區> [--name <顯示名稱>] [--folder <英數資料夾名>] [--author <作者>]`：PAK 只含 `Localization/<Target>/<folder>.loca`（只有本工作區已通過的譯文）與 `Mods/<Folder>/meta.lsx`。
 - 語言檔用獨立檔名，不與官方語言檔同名，不會取代整份官方語言檔。
-- 模組 UUID 在第一次建立時產生並存入工作區，之後重建沿用；版本 `1.0.0.N`，每次遞增。
+- 模組 UUID 在第一次建立時產生並存入工作區，之後重建沿用；版本 `1.0.0.N`，每次成功打包遞增；打包失敗不會用掉版本號。
 - `ai install-mod --dir <工作區>`：產生 Mod PAK，複製到 `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods`（先寫暫存檔、核對 SHA-256，再原子替換），把安裝位置與雜湊記進工作區。再次執行即更新同一個檔。可用 `--mods-dir` 或 `BG3LOC_MODS_DIR` 指定資料夾。
 - `uninstall-mod`：刪除工作區記錄的那個檔；若檔案已被替換（雜湊不符）則拒絕，`--force` 才刪。
 - 實測：只含語言檔的 Mod PAK 放進 `Mods\` 就會覆蓋官方同 UID 的句子，重開遊戲即生效，不需要在 Mod 管理器啟用，也不修改遊戲安裝資料夾或 `modsettings.lsx`。Mod 管理器的清單看不到這種 Mod；移除方式是刪掉 PAK。
