@@ -1,6 +1,6 @@
 # 開發模式指南：自己翻譯
 
-[English](DEVELOPER_GUIDE.en.md) · [回到首頁](../README.zh-TW.md)
+[English](DEVELOPER_GUIDE.en.md) · [回到首頁](../README.md)
 
 開發模式讓你從自己的遊戲取出語言文字，交給 AI agent（Codex、Claude Code 等）翻譯，檢查後打包成只含你譯文的 Mod PAK。想改用詞、補翻或整份重翻都可以。
 
