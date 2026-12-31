@@ -18,6 +18,6 @@ Use a small scope of actual UIDs from your own source. UID scope reduces transla
 
 > Note: This example illustrates the low-level `validate` / `rebuild` single-row return JSONL format with synthetic data. For the standard AI translation workflow, see the [developer guide](../../docs/DEVELOPER_GUIDE.en.md) ([繁體中文](../../docs/DEVELOPER_GUIDE.md)), [AI workflow spec](../../docs/ai-workflow.md), and [examples/glossary-verified.jsonl](../glossary-verified.jsonl).
 
-- [README (English)](../../README.md)
-- [說明文件（繁體中文）](../../README.zh-TW.md)
+- [README (English)](../../README.en.md)
+- [說明文件（繁體中文）](../../README.md)
 - [AI 翻譯流程規格](../../docs/ai-workflow.md)

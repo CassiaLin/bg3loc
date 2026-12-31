@@ -17,7 +17,7 @@ prune .venv
 global-exclude *.py[cod] *.pak *.loca *.sqlite *.sqlite3 *.db *.dll *.exe
 
 include README.md
-include README.zh-TW.md
+include README.en.md
 include CHANGELOG.md
 include CHANGELOG.zh-TW.md
 include LICENSE

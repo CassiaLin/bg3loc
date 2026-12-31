@@ -1,6 +1,6 @@
 # Developer guide: translate it yourself
 
-[繁體中文](DEVELOPER_GUIDE.md) · [Back to README](../README.md)
+[繁體中文](DEVELOPER_GUIDE.md) · [Back to README](../README.en.md)
 
 Developer mode extracts the localization text from your own copy of the game, hands it to AI agents (Codex, Claude Code, …), checks the result and packages it as a mod PAK holding only your translations. Use it to change wording, fill gaps or retranslate everything.
 
