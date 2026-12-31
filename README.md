@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md)
 
-An unofficial fan retranslation. All 230,921 lines of dialogue, quests, spells, items and UI are retranslated from English: names follow the renderings players already know, and rules terms follow tabletop D&D.
+An unofficial fan retranslation. All 230,921 lines of dialogue, quests, spells, items and UI are retranslated from English: meaningful names are translated by meaning, transliterated names use forms common in Taiwan or the renderings players already know, and rules terms follow tabletop D&D. See the [naming principles](docs/NAMING_GUIDE.en.md).
 
 There are two ways to use this project:
 
