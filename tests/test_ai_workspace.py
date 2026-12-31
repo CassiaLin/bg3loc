@@ -325,6 +325,31 @@ class FakeBackend:
             return [SimpleNamespace(path=n) for n in z.namelist()]
 
 
+def test_failed_mod_build_does_not_use_up_a_build_number(tmp_path):
+    from bg3loc.ai.modpak import build_mod
+    ws = make(tmp_path)
+    build = tmp_path / "build" / "materials" / "basic"
+    build.mkdir(parents=True)
+    rows = [{"ContentUid": u, "SourceVersion": 1, "TargetVersion": 3} for u in ("h1", "h2")]
+    (build / "001.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    meta = ws.meta()
+    meta["buildManifest"] = str(tmp_path / "build" / "build-manifest.json")
+    (ws.internal / "workspace.json").write_text(json.dumps(meta), encoding="utf-8")
+    ws.next("codex")
+    ws.submit(write_return(ws, "spell-0001", [{"id": 1, "zh": "火球術"}, {"id": 2, "zh": "<t1>敏捷豁免</t1>[1]。"}]), "codex")
+
+    class BrokenBackend(FakeBackend):
+        def create_package(self, source, package):
+            raise WorkspaceError("BACKEND_UNAVAILABLE", "broken")
+
+    r1 = build_mod(ws.root, tmp_path / "out1", backend=FakeBackend(), log=lambda m: None)
+    with pytest.raises(WorkspaceError):
+        build_mod(ws.root, tmp_path / "out2", backend=BrokenBackend(), log=lambda m: None)
+    r2 = build_mod(ws.root, tmp_path / "out3", backend=FakeBackend(), log=lambda m: None)
+    assert r1["module"]["version"] == "1.0.0.1" and r2["module"]["version"] == "1.0.0.2"
+    assert r1["module"]["uuid"] == r2["module"]["uuid"]
+
+
 def test_mod_pak_contains_only_our_lines_and_stable_identity(tmp_path):
     import zipfile
     from bg3loc.ai.modpak import build_mod, version64

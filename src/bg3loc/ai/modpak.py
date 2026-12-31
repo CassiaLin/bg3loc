@@ -109,7 +109,8 @@ def _human_store(root: Path) -> _MetaStore:
 
 
 def next_identity(store: _MetaStore, name: str | None, folder: str | None) -> dict[str, Any]:
-    """Stable per-workspace module identity; the build counter grows each run."""
+    """Stable per-workspace module identity; the build counter grows each run
+    (a failed run gives its number back, see release_build)."""
     def step(meta: dict) -> dict:
         mod = dict(meta.get("mod") or {})
         if not mod:
@@ -216,7 +217,21 @@ def _build(store: _MetaStore, records, target: str, internal: Path, root: Path, 
     mod = next_identity(store, name, folder)
     stamp = f'{_now().strftime("%Y%m%dT%H%M%S")}-{mod["build"]}'  # build number keeps quick reruns apart
     dest = Path(output) if output else root / "output" / f"mod-{stamp}"
-    return package(records, mod, target, internal / "mod" / stamp, dest, author=author, log=log, backend=backend)
+    try:
+        return package(records, mod, target, internal / "mod" / stamp, dest, author=author, log=log, backend=backend)
+    except BaseException:
+        release_build(store, mod["build"])
+        raise
+
+
+def release_build(store: _MetaStore, build: int) -> None:
+    """Give back a build number whose packaging failed, so the next successful
+    build reuses it. Left alone if another build has taken a later number."""
+    def step(meta: dict) -> None:
+        mod = meta.get("mod")
+        if mod and int(mod.get("build", 0)) == build:
+            mod["build"] = build - 1
+    store.update(step)
 
 
 def build_mod(root: Path, output: Path | None = None, *, name: str | None = None, folder: str | None = None,
