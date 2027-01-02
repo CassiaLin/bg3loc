@@ -109,6 +109,7 @@ Transliterate the proper-name part and translate the Common part. The proper-nam
 Readers recognise a family of names by shared characters: a god's name, followers and holy places; the shared ending of a group of place names; the shared word in a spell series. Every change of rendering breaks that link, so terms are reviewed by morpheme, not one entry at a time.
 
 - When changing any morpheme or proper name, check its capitalised and lower-case forms, singular and plural, possessives and derived forms (such as follower and adjective forms) at the same time.
+- Character forms stay consistent too: where a character has two common written forms, one is used across the game. For 祕/秘 that is 祕, the Ministry of Education standard form.
 - Split an English word that has different senses, e.g. a word used as a rank, an ordeal and a physical object; a god's name and a spell of the same name are recorded separately.
 - A personal name may depart from the morpheme rule for brevity, noted in the glossary as deliberate so later readers know it is not a miss.
 
