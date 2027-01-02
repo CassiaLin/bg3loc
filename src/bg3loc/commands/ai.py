@@ -91,6 +91,14 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     ar.add_argument("--output", help="JSONL path (default: <workspace>/review/appearance.jsonl)")
     ar.set_defaults(handler=_appearance)
 
+    it = sub.add_parser("items", help="List item names next to their descriptions and book texts for review, "
+                                      "read from the game's data")
+    it.add_argument("--dir", default=".")
+    it.add_argument("--output", help="JSONL path (default: <workspace>/review/items.jsonl)")
+    it.add_argument("--mismatch-only", action="store_true",
+                    help="Only names whose book title is translated differently")
+    it.set_defaults(handler=_items)
+
     d = sub.add_parser("docs", help="Rewrite AGENTS.md/CLAUDE.md with the current rules")
     d.add_argument("--dir", default=".")
     d.set_defaults(handler=_docs)
@@ -223,6 +231,13 @@ def _revise(args):
 def _appearance(args):
     from bg3loc.ai.pipeline import appearance_review
     return appearance_review(Path(args.dir), Path(args.output) if args.output else None, log=_log)
+
+
+@_guard
+def _items(args):
+    from bg3loc.ai.pipeline import items_review
+    return items_review(Path(args.dir), Path(args.output) if args.output else None,
+                        args.mismatch_only, log=_log)
 
 
 @_guard

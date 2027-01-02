@@ -66,7 +66,24 @@ How to tell: look at which menu it is in and which strings sit next to it; if th
 
 ---
 
-## 4. Rules-related UI words
+## 4. Item names: read the description and the book text first
+
+Item names are often just two or three words and easy to mistranslate literally: "companion", for example, can mean a companion, but in a book title it means a handbook. An item name is not an isolated string; the game data ties it to other text:
+
+- **Item description**: every item template has a name and a description, and both describe the same thing.
+- **Book text**: readable items (books, letters, notes, notices) are also linked to a text, which often opens with a bold title that is usually the item name.
+- **Items placed in levels**: when a template is placed somewhere, it can be given a different name or description; read those too.
+
+How to work:
+
+- Before translating an item name, read its description; for readable items, also read the start of the text. Translate the name according to the thing the description and text describe.
+- When the title of a book text and the item name are the same name, the two translations should match.
+- When one English name belongs to several items that are different things, split it with per-UID overrides.
+- Base the meaning of a name on the game's own descriptions and texts.
+
+---
+
+## 5. Rules-related UI words
 
 - Rarity, size, conditions, damage types and other rules terms follow the [D&D rules terms](DND_TERMS.en.md).
 - When a word means one thing in the rules and another in everyday use (e.g. "medium" is a creature size in the rules but just "medium" in display settings), split it with per-UID overrides.
@@ -74,7 +91,7 @@ How to tell: look at which menu it is in and which strings sit next to it; if th
 
 ---
 
-## 5. Format and markup
+## 6. Format and markup
 
 - **Placeholders**: placeholders such as [1] and [2] are replaced by numbers or names; the sentence must still read well, and none may be lost or reordered by mistake.
 - **Markup**: keep formatting tags (bold, italics, links) intact and covering the same text as in the English.
@@ -83,12 +100,13 @@ How to tell: look at which menu it is in and which strings sit next to it; if th
 
 ---
 
-## 6. For people translating on their own
+## 7. For people translating on their own
 
 If you plan to export text with BG3Loc and hand it to machine translation or an AI agent:
 
 1. **Let the tool categorise first.** `bg3loc ai extract` reads the game data by default (`--research auto`), so appearance options get category tags and their own batches instead of being mixed in with ordinary item names. Don't use `--research off`.
 2. **Translate by category.** Put one category in one batch, and give the matching section of this document to whoever (or whatever) translates it.
 3. **Review by category.** List translations by category with `bg3loc ai appearance` and read each group once: do they read as that kind of option, and is each series formatted consistently?
-4. **Split mixed units.** Units marked `mixed` in the list are also used elsewhere; use per-UID overrides.
-5. **Check in game.** Character creation, key bindings and the main menu are the places most worth a look.
+4. **Check item names against their descriptions.** `bg3loc ai items` lists each item's name, description and book text; check that no name has the wrong meaning. Rows marked `titleMismatch` are ones where the title of the book text and the item name are translated differently.
+5. **Split mixed units.** Units marked `mixed` in the list are also used elsewhere; use per-UID overrides.
+6. **Check in game.** Character creation, key bindings and the main menu are the places most worth a look.
