@@ -2,7 +2,7 @@
 
 [繁體中文](NAMING_GUIDE.md)
 
-How this retranslation mod decides the Chinese names of people, places, organisations, gods, items and rules terms. This document states principles only; it has no term list, and the full glossary is not public.
+How this retranslation mod decides the Chinese names of people, places, organisations, gods, items and rules terms. This document states principles only; it has no term list, and the full glossary is not public. For how characters speak, see the [voice principles](VOICE_GUIDE.en.md).
 
 The approach borrows from Tolkien's guide for translators of *The Lord of the Rings*: first work out who gave a name inside the story world, and in which language, then decide how to translate it.
 
@@ -137,6 +137,7 @@ Readers recognise a family of names by shared characters: a god's name, follower
 - Use tabletop D&D Chinese terms. **Clarity beats flavour**: players learn the rules from these words.
 - Order of lookup: Taiwan D&D community → Hong Kong and Macau → Singapore and Malaysia → mainland Chinese 5e community translations (converted to Taiwan usage); then the existing rendering; set a new one only if none exists or works.
   - When communities disagree, take a clear Taiwan community form.
+  - If an existing rendering is not used by any community, switch to a community rendering; if communities offer more than one, prefer the one that is consistent with the same concept elsewhere in the game and easy to understand, whichever source it comes from.
 - One rules concept has one rendering across the game, including spell text, tooltips and dialogue that mentions rules.
 - When a rules term collides with a world noun of the same spelling, handle them separately and record them as separate glossary entries.
 
