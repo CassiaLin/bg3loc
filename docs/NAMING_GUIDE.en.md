@@ -88,6 +88,12 @@ Tolkien asked translators to keep non-Common names and only adapt their spelling
 **4. Titles and ranks**
 - Follow their language; a readable meaning-based rendering players already know may be kept, marked in the glossary as an exception.
 
+**5. Foreign-language words and sentences in dialogue**
+- Applies to in-world languages embedded in dialogue or text (Githyanki, Drow, Infernal, Draconic, Goblin and so on).
+- Common words already in the glossary: by default, use their meaning in Chinese; ranks, titles and place names follow their registered renderings.
+- Other full sentences or rare words: by default, write "meaning in Chinese (X language: original)", not a bare transliteration.
+- When the source sentence already explains the meaning, keep the original as is, without translating it again.
+
 ---
 
 ## 4. Half-translation
