@@ -16,11 +16,14 @@ from bg3loc.ai.markup import Encoded, encode
 
 # Category order = translation order: names/UI first so later prose can reuse terms.
 CATEGORY_ORDER = [
-    "ui", "spell", "passive", "status", "item", "stats",
+    "ui", "appearance", "spell", "passive", "status", "item", "stats",
     "quest", "dialogue", "bark", "short", "text", "new",
 ]
 # Categories whose identical English is translated once.
-DEDUP_CATEGORIES = {"ui", "short"}
+DEDUP_CATEGORIES = {"ui", "short", "appearance"}
+# Categories kept apart from the shared dedup pool: an option name such as a
+# hairstyle called like a passive must not share the passive's translation.
+SEPARATE_DEDUP = {"appearance"}
 NAME_FIELDS = {"displayname", "name", "title", "shortname"}
 
 _STAT_TYPES = {
@@ -211,7 +214,7 @@ def build_units(
 ) -> UnitSet:
     classes = classes or {}
     skipped: list[dict[str, Any]] = []
-    dedup: dict[str, Unit] = {}
+    dedup: dict[tuple[str, str], Unit] = {}
     units: list[Unit] = []
     for seq, row in enumerate(aligned):
         uid = str(row["contentUid"])
@@ -231,8 +234,9 @@ def build_units(
         if not locales.get(target_locale):
             cat = "new"
         dedupable = cat in DEDUP_CATEGORIES or (info.get("role") == "name" and cat != "new")
-        if dedupable and en in dedup:
-            u = dedup[en]
+        key = (cat if cat in SEPARATE_DEDUP else "", en)
+        if dedupable and key in dedup:
+            u = dedup[key]
             u.uids.append(uid)
             u.versions[uid] = src.get("version")
             continue
@@ -249,7 +253,7 @@ def build_units(
             parent=str(info.get("parent", "")),
         )
         if dedupable:
-            dedup[en] = u
+            dedup[key] = u
         units.append(u)
     rank = {c: i for i, c in enumerate(CATEGORY_ORDER)}
     units.sort(key=lambda u: (rank.get(u.cat, len(rank)), u.order))

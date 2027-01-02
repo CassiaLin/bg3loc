@@ -626,3 +626,39 @@ def test_uid_override_survives_carry_over_and_start_pack(tmp_path):
     tr = gone.translations()
     assert tr["h3"]["text"] == "攻擊" and tr["h10"]["text"] == "攻擊"
     assert all("uid" not in rec for bb in gone.meta()["batches"] for rec in gone.done(bb["id"]).values())
+
+
+def test_appearance_options_get_own_batch_slot_and_review(tmp_path):
+    aligned = [row("a1", "Bardic Inspiration"), row("a2", "Bardic Inspiration"), row("a3", "Foam"),
+               row("a4", "Foam"), row("a5", "Blue 1"), row("a6", "Foam")]
+    classes = {
+        "a1": {"cat": "passive", "group": "BardicInspiration", "role": "name", "order": 0},
+        "a2": {"cat": "appearance", "group": "Hair", "role": "name", "order": 1},
+        "a3": {"cat": "appearance", "group": "Hair", "role": "name", "order": 2},
+        "a5": {"cat": "appearance", "group": "EyeColor", "role": "name", "order": 3},
+    }
+    us = build_units(aligned, "English", "ChineseTraditional", classes)
+    # The hairstyle named like a passive is not merged into the passive's unit.
+    assert [(u.cat, u.uids) for u in us.units if u.en == "Bardic Inspiration"] == [
+        ("appearance", ["a2"]), ("passive", ["a1"])]
+    ws = Workspace(tmp_path / "ws")
+    ws.create(us, source="English", target="ChineseTraditional", extra={"fingerprint": {}})
+    got = ws.next("claude", category="appearance")
+    header, rows = task_rows(got)
+    assert header["cat"] == "創角外觀選項" and "創角外觀選項" in header["note"]
+    assert [(r["en"], r.get("slot")) for r in rows] == [("Blue 1", "眼睛顏色"), ("Bardic Inspiration", "髮型"), ("Foam", None)]
+    assert "## 創角外觀選項" in (ws.root / "AGENTS.md").read_text(encoding="utf-8")
+    ids = {r["en"]: r["id"] for r in rows}
+    write_return(ws, got["batch"], [{"id": ids["Blue 1"], "zh": "藍色 1"},
+                                    {"id": ids["Bardic Inspiration"], "zh": "吟遊靈感髮型"},
+                                    {"id": ids["Foam"], "zh": "泡沫捲"}])
+    assert ws.submit(ws.root / "returns" / f"{got['batch']}.jsonl", "claude")["status"] == "ok"
+    # Review reads slots afresh: a4 turns out to be a hairstyle too, sharing a
+    # not-yet-translated unit with a6, which is something else.
+    review = ws.appearance_review({"a2": "Hair", "a3": "Hair", "a4": "Hair", "a5": "EyeColor"})
+    assert [(r["slot"], r["en"], r["zh"], r.get("uids"), r.get("mixed")) for r in review] == [
+        ("髮型", "Bardic Inspiration", "吟遊靈感髮型", None, None),
+        ("髮型", "Foam", "泡沫捲", None, None),
+        ("髮型", "Foam", None, ["a4"], True),
+        ("眼睛顏色", "Blue 1", "藍色 1", None, None),
+    ]

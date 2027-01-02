@@ -31,11 +31,27 @@ _WORD = re.compile(r"[A-Za-z][A-Za-z']*")
 _SENTENCE_START = re.compile(r"(^|[.!?…:]\s*|^\W*|[*\"“‘(\[]\s*)$")
 _TAG = re.compile(r"<[^>]*>")
 CATEGORY_LABELS = {
-    "ui": "介面文字", "spell": "法術與動作", "passive": "被動能力", "status": "狀態",
+    "ui": "介面文字", "appearance": "創角外觀選項", "spell": "法術與動作", "passive": "被動能力", "status": "狀態",
     "item": "物品", "stats": "其他遊戲數值", "quest": "任務日誌", "dialogue": "對話",
     "bark": "角色隨口台詞", "short": "短字串（未分類）", "text": "內文（未分類）",
     "new": "官方繁中原本沒有翻譯的句子",
 }
+
+# Character-creation option slots (SlotName / MaterialType / preset list).
+SLOT_LABELS = {
+    "Hair": "髮型", "Beard": "鬍型", "Head": "臉型", "Horns": "角",
+    "DragonbornChin": "龍裔下巴角冠", "DragonbornJaw": "龍裔下顎角冠", "DragonbornTop": "龍裔頭頂角冠",
+    "Tail": "尾巴", "Piercing": "穿環（單一部件）", "PiercingSet": "穿環組合", "Private Parts": "生殖器",
+    "Tattoo": "刺青", "Makeup": "妝容", "LipsMakeup": "唇妝", "Scar": "疤痕", "Passive": "外觀特徵",
+    "HairHighlight": "挑染", "HairGraying": "白髮", "HornColor": "角的顏色", "HornTipColor": "角尖顏色",
+    "EyeColor": "眼睛顏色", "HairColor": "髮色", "SkinColor": "膚色",
+}
+APPEARANCE_NOTE = ("創角畫面的外觀選項名，slot 是選項類別。譯名要讓人看得出是這類選項，"
+                   "規則見 AGENTS.md「創角外觀選項」。")
+
+
+def slot_label(slot: str) -> str:
+    return SLOT_LABELS.get(slot, slot)
 
 
 class WorkspaceError(RuntimeError):
@@ -269,12 +285,16 @@ class Workspace:
             # Speaker only when it changes; branch target only when not the previous row.
             if u.sp and not (same_group and prev.sp == u.sp):
                 row["sp"] = u.sp
+            if u.cat == "appearance" and not same_group:
+                row["slot"] = slot_label(u.group)
             if u.parent and u.parent in uid_to_id and not (prev is not None and u.parent in prev.uids):
                 row["after"] = uid_to_id[u.parent]
             line = _dump(row)
             tokens += estimate_tokens(line) + 1
             lines.append(line)
             rec = {"uids": u.uids, "en": u.en, "t": u.enc.text, "m": u.enc.to_dict(), "v": u.versions}
+            if u.cat == "appearance":
+                rec["slot"] = slot_label(u.group)
             for k in ("sp", "after"):
                 if k in row:
                     rec[k] = row[k]
@@ -346,6 +366,8 @@ class Workspace:
             header["terms"] = strict
         if hints:
             header["hint"] = hints
+        if batch["cat"] == "appearance":
+            header["note"] = APPEARANCE_NOTE
         examples = self._examples(batch["cat"], exclude=batch["id"])
         if examples:
             header["examples"] = examples
@@ -416,11 +438,14 @@ class Workspace:
         units = self.units(batch["id"])
         rows = []
         shown = set(ids)
+        slot = None
         for i in ids:
             u = units[i]
             row: dict[str, Any] = {"id": i, "en": u["t"]}
             if len(u["uids"]) > 1:
                 row["n"] = len(u["uids"])
+            if u.get("slot") and u["slot"] != slot:
+                row["slot"] = slot = u["slot"]
             if u.get("sp"):
                 row["sp"] = u["sp"]
             if u.get("after") in shown:
@@ -435,6 +460,40 @@ class Workspace:
         path = self.root / "tasks" / name
         _write_text(path, "\n".join(_dump(r) for r in [header, *rows]) + "\n")
         return path
+
+    # ------------------------------------------------------------ review by slot
+    def appearance_review(self, slots: dict[str, str]) -> list[dict[str, Any]]:
+        """Current translations of character-creation options, one row per
+        (slot, unit, text), ordered by slot then English. `slots` maps
+        ContentUid -> slot (from the game's character-creation files), so this
+        also works for workspaces extracted before options had their own batches.
+        `uids` lists the uids when only some of the unit's uids are in the row;
+        `mixed` marks units that also serve something else (split those with
+        revise `uid` overrides)."""
+        rows = []
+        for b in self.meta()["batches"]:
+            units = self.units(b["id"])
+            done = self.done(b["id"])
+            for i, u in units.items():
+                mine = [x for x in u["uids"] if x in slots]
+                if not mine:
+                    continue
+                rec = done.get(i)
+                split: dict[tuple[str, str | None], list[str]] = {}
+                for uid in mine:
+                    zh = (rec.get("uid") or {}).get(uid, rec["zh"]) if rec else None
+                    split.setdefault((slots[uid], zh), []).append(uid)
+                for (slot, zh), uids in split.items():
+                    row: dict[str, Any] = {"slot": slot_label(slot), "batch": b["id"], "id": i,
+                                           "en": u["en"], "zh": zh}
+                    if len(uids) < len(u["uids"]):
+                        row["uids"] = uids
+                    if len(mine) < len(u["uids"]):
+                        row["mixed"] = True
+                    rows.append(row)
+        order = {label: n for n, label in enumerate(SLOT_LABELS.values())}
+        rows.sort(key=lambda r: (order.get(r["slot"], len(order)), r["slot"], r["en"].casefold(), r["batch"], r["id"]))
+        return rows
 
     # ------------------------------------------------------------ submit
     def submit(self, path: Path, agent: str, batch: str | None = None) -> dict[str, Any]:
@@ -968,6 +1027,8 @@ def _agents_md(root: Path, style: str) -> str:
 - `after`：對話分支，這句接在該 id 那一句之後（沒有 `after` 時就接在上一列之後）。
 - `prev`（遊戲改版後才會出現）：這句以前的譯文 `zh`，以及當時的英文 `en`（有時沒有）。照新的 `en` 翻譯，沒有變動的部分沿用舊譯文的用字。
 
+創角外觀選項列另有 `slot`：選項類別（髮型、鬍型、角、刺青、膚色等），只在換類別時出現，之後的列沿用。
+
 ## 回填格式
 
 ```
@@ -991,6 +1052,18 @@ def _agents_md(root: Path, style: str) -> str:
 - 不知道說話者或性別時，用「你」與省略主詞等中性寫法，不自行假設。
 - 異族語（吉斯語、卓爾語、煉獄語、龍語、哥布林語等）：已在 `terms` 的常用詞直接用中文意思（例如 ghaik「食腦雜種」）；軍階、稱號、地名照登記的音譯；其他整句或少見的詞寫成「中文意思（X語：<i>原文</i>）」，例如「死吧，蟲子！（吉斯語：<i>Hta'zith!</i>）」。不要只寫音譯。英文本身已經解釋意思的句子保留原文即可。
 - 不要參考或猜測官方舊譯，重新翻譯。
+
+## 創角外觀選項
+
+檔頭 `cat` 是「創角外觀選項」時，每一列都是創角畫面上的一個選項名，不是一般名詞。以下是預設做法，上下文明顯不同時可以例外：
+
+- 譯名要讓人一眼看出是哪一類選項。原名是意象式命名時，保留意象並加上類別字：
+  - 髮型：頭、髮、捲、辮、髻、馬尾；鬍型：鬍、鬚；角與角冠：角、冠；刺青：紋。
+  - 已經讀得出類別的（本來就是「髮髻」「辮子」這類）不必硬加。
+- 字面意思依外觀判斷：cap 在髮型裡是帽形輪廓，不是船長；pixie 是一種短髮；gorgon 取的是蛇髮的意象，不是怪物。
+- 顏色寫成「X色 N」，例如「藍色 1」；同一系列每個編號寫法相同。季節色是「春色、夏色、秋色、冬色」。跟人名同形的字（例如 Violet）照顏色翻。
+- 左右寫「左／右」，不留 L／R；組別、款式的編號寫法統一；A／B／C 變體字母照留。
+- 以角色命名的（某某的髮型），同一類用同一種格式。
 
 ## 標記規則（工具會自動檢查）
 

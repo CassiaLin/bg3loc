@@ -133,7 +133,7 @@ def prepare(
     classes: dict[str, dict[str, Any]] = {}
     research_used = "off"
     if research == "auto":
-        log("讀取遊戲資料以分類（法術、被動、狀態、任務、介面）……")
+        log("讀取遊戲資料以分類（法術、被動、狀態、任務、介面、創角外觀）……")
         try:
             classes = _game_classes(Path(scan["game"]["installPath"]))
             research_used = "auto"
@@ -211,6 +211,33 @@ def _game_classes(game: Path) -> dict[str, dict[str, Any]]:
     if backend is None:
         raise RuntimeError("Divine/LSLib backend unavailable")
     return classify_game(game, backend)
+
+
+def appearance_review(root: Path, output: Path | None = None, log: Log = print) -> dict[str, Any]:
+    """List the workspace's character-creation option names by slot, read
+    afresh from the game's character-creation files (read-only)."""
+    from bg3loc.ai.classify import classify_game
+    from bg3loc.backends import backend_from_probe, resolve_backend
+    ws = Workspace(root)
+    backend = backend_from_probe(resolve_backend())
+    if backend is None:
+        raise WorkspaceError("BACKEND_UNAVAILABLE", "找不到 Divine.exe（LSLib），請設定 BG3LOC_DIVINE_EXE")
+    log("讀取遊戲的創角資料……")
+    classes = classify_game(Path(ws.meta()["game"]), backend, log, kinds={"appearance"})
+    rows = ws.appearance_review({uid: c["group"] for uid, c in classes.items() if c["cat"] == "appearance"})
+    dest = Path(output) if output else ws.root / "review" / "appearance.jsonl"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("w", encoding="utf-8", newline="\n") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    slots: dict[str, int] = {}
+    for r in rows:
+        slots[r["slot"]] = slots.get(r["slot"], 0) + 1
+    return {"status": "ok", "output": str(dest), "rows": len(rows), "slots": slots,
+            "untranslated": sum(1 for r in rows if r["zh"] is None),
+            "mixed": sum(1 for r in rows if r.get("mixed")),
+            "note": "每列是一個選項名的現行譯文；要修改時照 revise 格式寫 batch、id、zh，"
+                    "只改部分 uid 時用 uid 覆寫"}
 
 
 def _export_dialogues(game: Path, out: Path) -> None:

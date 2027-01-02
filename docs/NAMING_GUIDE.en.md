@@ -2,7 +2,7 @@
 
 [繁體中文](NAMING_GUIDE.md)
 
-How this retranslation mod decides the Chinese names of people, places, organisations, gods, items and rules terms. This document states principles only; it has no term list, and the full glossary is not public. For how characters speak, see the [voice principles](VOICE_GUIDE.en.md).
+How this retranslation mod decides the Chinese names of people, places, organisations, gods, items and rules terms. This document states principles only; it has no term list, and the full glossary is not public. For how characters speak, see the [voice principles](VOICE_GUIDE.en.md); for UI, options and other short strings, see [UI and game-mechanic strings](UI_STRINGS.en.md).
 
 The approach borrows from Tolkien's guide for translators of *The Lord of the Rings*: first work out who gave a name inside the story world, and in which language, then decide how to translate it.
 
@@ -150,6 +150,7 @@ Readers recognise a family of names by shared characters: a god's name, follower
 - **Placeholders**: the sentence must still read correctly with the name inserted.
 - **Consistency across texts**: a name is written identically in dialogue, items, quests, letters and UI.
 - **Same English, different referents**: handle individual strings separately (BG3Loc's `ai revise` supports per-UID overrides) instead of changing the whole entry for a few exceptions.
+- **Appearance option names**: hairstyles, beards, tattoos, make-up and similar character-creation options should read as that kind of option. When the English name is an evocative image, the default is to keep the image and add a category word ("foam curls", "bud bun"); read the literal meaning from the look itself (a "Cap" is a cap shape, not a captain). See section 2 of [UI and game-mechanic strings](UI_STRINGS.en.md).
 
 ---
 
