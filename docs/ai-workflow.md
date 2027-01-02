@@ -103,7 +103,7 @@ AI 素材只含英文、術語與上下文，不含官方繁中（約佔 41% tok
 | 1 | 掃描遊戲 | `scanner.build_manifest` | 遊戲目錄 | `scan-manifest.json` | 數秒 |
 | 2 | 提取語言檔 | `extractor.run_extract` | English、ChineseTraditional PAK | `extract/`（normalized、aligned） | 約 30 秒 |
 | 3 | 建立驗證基準 | `builder.run_build`（basic、jsonl） | 步驟 2 | `build/`（供 build 階段驗證用） | 數秒 |
-| 4 | 遊戲資料分類 | `ai.classify`（一個 LSLib 行程讀出文字檔，不做格式轉換） | `Public/*/Stats/Generated/Data/*.txt`、`Story/Journal/**/*.lsx`、`GUI/**/*.xaml` | 記憶體（每句的類別、分組、名稱/描述） | 約 18 秒 |
+| 4 | 遊戲資料分類 | `ai.classify`（一個 LSLib 行程讀出文字檔，不做格式轉換） | `Public/*/Stats/Generated/Data/*.txt`、`Story/Journal/**/*.lsx`、`GUI/**/*.xaml`、`Public/*/CharacterCreation{,Presets}/*.lsx` | 記憶體（每句的類別、分組、名稱/描述） | 約 18 秒 |
 | 5 | 對話樹 | `research.dialogue_export` | `Story/DialogsBinary/**/*.lsf`、`Story/Dialogs/**/*.lsj` | `dialogue/dialogue-{node,occurrence,edge}.jsonl` | 約 3 分鐘（`--dialogue <資料夾>` 沿用） |
 | 6 | 說話者名稱 | `ai.speakers` | `Mods/*/{Levels,Globals}/*/Characters/_merged.lsf`、`Public/*/RootTemplates/_merged.lsf`、`Public/*/Origins/Origins.lsx` | `speakers/speaker-names.json` | 約 40 秒（`--speakers <json>` 沿用） |
 | 7 | 建立翻譯單位 | `ai.units` | 步驟 2、4、5、6 | 記憶體 | 數秒 |
@@ -113,7 +113,9 @@ AI 素材只含英文、術語與上下文，不含官方繁中（約佔 41% tok
 
 ### 步驟 4：分類
 
-直接讀數值、任務日誌、介面三類文字檔；戰鬥喊話（bark）由步驟 5 的對話匯出判定。
+直接讀數值、任務日誌、介面、創角外觀四類文字檔；戰鬥喊話（bark）由步驟 5 的對話匯出判定。
+
+**創角外觀選項**：語言檔依 uid 排序，看不出一個短字串是髮型、刺青還是物品名；遊戲的創角資料檔有這個資訊。`CharacterCreationAppearanceVisuals`、`CharacterCreationSharedVisuals`、`CharacterCreationAppearanceMaterials`、`CharacterCreationAccessorySets` 與 `CharacterCreationPresets/` 的眼睛、頭髮、膚色清單，每個選項節點都有 `DisplayName`（語言 handle，等於 ContentUid）和 `SlotName`（Hair、Beard、Horns、DragonbornChin／Jaw／Top、Tail、Head、Piercing、Private Parts）或 `MaterialType`（Tattoo、Makeup、Scar、Passive 等）。工具依此把每個選項名歸到 `appearance` 類別，分組是 slot。這些選項名照字面翻很容易翻錯（Cap 翻成船長、Gorgon 翻成怪物），譯法見[介面與遊戲機制字串](UI_STRINGS.md)第二節。
 
 ### 步驟 6：說話者名稱的規則
 
@@ -126,9 +128,10 @@ AI 素材只含英文、術語與上下文，不含官方繁中（約佔 41% tok
 ### 步驟 7：翻譯單位的規則
 
 - 排除：配音標籤、程式 ID、`%%%` 佔位文字，列入 `skipped.jsonl`。
-- 分類：對話樹（說話者、分支）＞ Bark ＞ 任務 ＞ Stats（依 `entryType` 分法術／被動／狀態／物品）＞ UI；其餘依長度分「短字串／內文」。官方繁中沒有譯文者歸「new」，排最後。
-- 合併：UI、短字串與 Stats 名稱欄位的相同英文只送一次（`n` 表示套用數）。
-- 排序：類別順序 ui → spell → passive → status → item → stats → quest → dialogue → bark → short → text → new；Stats 依實體、名稱在前；對話依對話樹深度優先（子節點索引順序）。
+- 分類：對話樹（說話者、分支）＞ Bark ＞ 創角外觀、任務 ＞ Stats（依 `entryType` 分法術／被動／狀態／物品）＞ UI；其餘依長度分「短字串／內文」。官方繁中沒有譯文者歸「new」，排最後。
+- 合併：UI、短字串與 Stats 名稱欄位的相同英文只送一次（`n` 表示套用數）。創角外觀選項另外合併，不跟其他用途共用譯文：名叫 Bardic Inspiration 的髮型，不會套用被動能力「吟遊靈感」的譯名。
+- 創角外觀選項：批次的列帶 `slot`（髮型、鬍型、角、刺青、膚色等，換類別時才出現），檔頭帶 `note` 提醒，AGENTS.md 有「創角外觀選項」一節寫翻譯規則。
+- 排序：類別順序 ui → appearance → spell → passive → status → item → stats → quest → dialogue → bark → short → text → new；Stats 依實體、名稱在前；對話依對話樹深度優先（子節點索引順序）。
 - 標記：`<LSTag …>` 換成 `<tN>`，其他標記原樣保留。
 
 ### 規模（Build 25605617）
@@ -162,6 +165,15 @@ bg3loc ai extract --game-dir '<BG3>' --output '<新工作區>' --speakers auto
 - `"resolve": true` 清除該列的 `q` 標記，原本的說明移到 `qResolved` 保留。
 - 同一段英文在不同地方意思不同時（例如 Strength 同時是屬性「力量」和拍照模式的「強度」），用 `"uid": {"<ContentUid>": "譯文"}` 讓這一列的部分 uid 改用另一段譯文，其他 uid 照用 `zh`。只能指定這一列自己的 uid，且不能全部都指定（那樣直接改 `zh`）；這些譯文只檢查標記，不檢查術語。再送一次 `uid` 會整個取代舊的設定，`{}` 清除；沒寫 `uid` 則保留原設定。改版沿用時，已經不在這一列的 uid 會被丟掉。
 - 改譯名時先改 `terms.json`（或用 `ai terms apply`），否則舊譯法會被術語檢查擋下。
+
+### 依類別校對創角外觀：`ai appearance`
+
+`ai appearance --dir <工作區> [--output FILE]`：重新從遊戲讀取創角資料檔（唯讀），把工作區裡所有外觀選項名依類別列出，寫到 `<工作區>/review/appearance.jsonl`（每行 `{"slot","batch","id","en","zh","uids"?,"mixed"?}`，同一類依英文排序）。舊的工作區（在這個分類加入之前提取的）也能用。
+
+- 整批看一次：讀起來像不像這類選項、同一系列的格式是否一致（顏色、左右、編號）。
+- 要修改時照 `ai revise` 的格式寫 `batch`、`id`、`zh`。
+- `mixed`：這個翻譯單位還套用到不是外觀選項的 uid（例如同名的被動能力）；列上的 `uids` 就是屬於外觀選項的那幾個，用 revise 的 `uid` 覆寫只改它們。
+- 輸出含遊戲文字，只供自己校對，不要公開。
 
 ### 重建語言檔：`ai build`
 

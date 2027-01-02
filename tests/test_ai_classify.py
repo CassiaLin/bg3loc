@@ -69,3 +69,53 @@ def test_barks_come_from_point_and_click_dialogues_and_outrank_the_rest():
     classes = classify.classify_texts([("s.txt", "stats", STATS)])
     classify.mark_barks(classes, barks)
     assert classes[H1]["cat"] == "bark" and classes[H2]["cat"] == "spell"
+
+
+CC_VISUALS = f'''<?xml version="1.0" encoding="utf-8"?>
+<save>
+    <region id="CharacterCreationAppearanceVisuals">
+        <node id="root">
+            <children>
+                <node id="CharacterCreationAppearanceVisual">
+                    <attribute id="DisplayName" type="TranslatedString" handle="{H1}" version="1"/>
+                    <attribute id="SlotName" type="FixedString" value="Hair"/>
+                </node>
+                <node id="CharacterCreationAppearanceVisual">
+                    <attribute id="DisplayName" type="TranslatedString" handle="{H2}" version="1"/>
+                    <attribute id="SlotName" type="FixedString" value="Horns"/>
+                </node>
+            </children>
+        </node>
+    </region>
+</save>'''
+CC_MATERIALS = f'''<save><region id="CharacterCreationAppearanceMaterials"><node id="root"><children>
+<node id="CharacterCreationAppearanceMaterial">
+<attribute id="DisplayName" type="TranslatedString" handle="{H3}" version="1"/>
+<attribute id="MaterialType" type="FixedString" value="Tattoo"/>
+</node></children></node></region></save>'''
+CC_COLOURS = f'''<save><region id="CharacterCreationSkinColors"><node id="root"><children>
+<node id="CharacterCreationSkinColor">
+<attribute id="DisplayName" type="TranslatedString" handle="{H4}" version="1"/>
+</node></children></node></region></save>'''
+
+
+def test_character_creation_files_are_appearance_resources():
+    assert classify.resource_kind("Public/Shared/CharacterCreation/CharacterCreationAppearanceVisuals.lsx") == "appearance"
+    assert classify.resource_kind("Public/SharedDev/CharacterCreationPresets/CharacterCreationSkinColors.lsx") == "appearance"
+    assert classify.resource_kind("Public/Shared/CharacterCreation/Generated/CCIcons.lsx") == ""
+
+
+def test_appearance_options_get_their_slot():
+    out = classify.classify_texts([
+        ("v.lsx", "appearance", CC_VISUALS), ("m.lsx", "appearance", CC_MATERIALS),
+        ("c.lsx", "appearance", CC_COLOURS), ("bad.lsx", "appearance", "<not xml"),
+    ])
+    assert {u: (c["cat"], c["group"], c["role"]) for u, c in out.items()} == {
+        H1: ("appearance", "Hair", "name"), H2: ("appearance", "Horns", "name"),
+        H3: ("appearance", "Tattoo", "name"), H4: ("appearance", "SkinColor", "name"),
+    }
+
+
+def test_appearance_outranks_stats_and_ui():
+    out = classify.classify_texts([("s.txt", "stats", STATS), ("v.lsx", "appearance", CC_VISUALS)])
+    assert out[H1]["cat"] == "appearance" and out[H2]["cat"] == "appearance"

@@ -85,6 +85,12 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     um.add_argument("--force", action="store_true", help="Delete even if the installed file was replaced since")
     um.set_defaults(handler=_uninstall_mod)
 
+    ar = sub.add_parser("appearance", help="List character-creation option names (hair, horns, tattoos, colours...) "
+                                           "by slot for review, read from the game's data")
+    ar.add_argument("--dir", default=".")
+    ar.add_argument("--output", help="JSONL path (default: <workspace>/review/appearance.jsonl)")
+    ar.set_defaults(handler=_appearance)
+
     d = sub.add_parser("docs", help="Rewrite AGENTS.md/CLAUDE.md with the current rules")
     d.add_argument("--dir", default=".")
     d.set_defaults(handler=_docs)
@@ -211,6 +217,12 @@ def _export_start(args):
 def _revise(args):
     from bg3loc.ai.workspace import Workspace
     return Workspace(Path(args.dir)).revise(Path(args.file), args.agent, args.note)
+
+
+@_guard
+def _appearance(args):
+    from bg3loc.ai.pipeline import appearance_review
+    return appearance_review(Path(args.dir), Path(args.output) if args.output else None, log=_log)
 
 
 @_guard

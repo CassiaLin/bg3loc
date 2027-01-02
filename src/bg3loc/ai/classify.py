@@ -6,6 +6,10 @@ Reads only what the AI workflow needs, straight from the PAKs:
   status names and descriptions, grouped by entry;
 - quest journal (``Story/Journal/**/*.lsx``);
 - UI layouts (``GUI/**/*.xaml``);
+- character-creation options (``Public/*/CharacterCreation*/*.lsx``): the
+  display names of hairstyles, beards, horns, tattoos, colours and so on, grouped
+  by their slot (``SlotName``/``MaterialType``) so that context-less option
+  names are translated as options, not as ordinary words;
 - ambient barks: lines of the point-and-click bark dialogues, taken from the
   dialogue export that the pipeline already produces.
 
@@ -21,6 +25,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
@@ -34,7 +39,7 @@ _ENTRY = re.compile(r'^\s*new\s+entry\s+"([^"]+)"', re.I)
 _TYPE = re.compile(r'^\s*type\s+"([^"]*)"', re.I)
 _DATA = re.compile(r'^\s*data\s+"([^"]+)"\s+"(.*)"', re.I)
 # Lower wins when one line is referenced from several kinds of resource.
-PRIORITY = {"bark": 1, "quest": 2, "spell": 3, "passive": 3, "status": 3, "item": 3, "stats": 4, "ui": 5}
+PRIORITY = {"bark": 1, "appearance": 2, "quest": 2, "spell": 3, "passive": 3, "status": 3, "item": 3, "stats": 4, "ui": 5}
 
 
 def resource_kind(path: str) -> str:
@@ -45,10 +50,45 @@ def resource_kind(path: str) -> str:
         return "quest"
     if ("gui/" in low or "content/ui/" in low) and low.endswith(".xaml"):
         return "ui"
+    if low.startswith("public/") and re.search(r"/charactercreation(presets)?/[^/]+\.lsx$", low):
+        return "appearance"
     return ""
 
 
-def discover(game: Path, backend) -> list[tuple[Path, str, str]]:
+# Regions whose options have no slot attribute of their own.
+_APPEARANCE_REGIONS = {
+    "charactercreationeyecolors": "EyeColor",
+    "charactercreationhaircolors": "HairColor",
+    "charactercreationskincolors": "SkinColor",
+    "charactercreationaccessorysets": "AccessorySet",
+}
+_SLOT_ATTRS = ("SlotName", "MaterialType")
+
+
+def appearance_lines(text: str) -> Iterator[tuple[str, str]]:
+    """Yield (ContentUid, slot) for every option display name in a
+    character-creation lsx file. The slot is the option's SlotName or
+    MaterialType (Hair, Beard, Horns, Tattoo...), or the kind of preset list
+    (EyeColor, HairColor, SkinColor, AccessorySet)."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return
+    for region in root.iter("region"):
+        fixed = _APPEARANCE_REGIONS.get(str(region.get("id", "")).casefold())
+        for node in region.iter("node"):
+            attrs = {a.get("id"): a for a in node.findall("attribute")}
+            name = attrs.get("DisplayName")
+            handle = name.get("handle", "") if name is not None else ""
+            if not HANDLE.fullmatch(handle):
+                continue
+            slot = next((attrs[k].get("value", "") for k in _SLOT_ATTRS if k in attrs), "")
+            if fixed == "AccessorySet":
+                slot = f"{slot}Set" if slot else fixed
+            yield handle, slot or fixed or "Other"
+
+
+def discover(game: Path, backend, kinds: set[str] | None = None) -> list[tuple[Path, str, str]]:
     """(package, internal path, kind) of every resource to read, in a stable order."""
     found = []
     for package in sorted((game / "Data").glob("*.pak")):
@@ -59,9 +99,9 @@ def discover(game: Path, backend) -> list[tuple[Path, str, str]]:
         for e in entries:
             path = e.path.replace("\\", "/")
             kind = resource_kind(path)
-            if kind:
+            if kind and (kinds is None or kind in kinds):
                 found.append((package, path, kind))
-    order = {"stats": 0, "quest": 1, "ui": 2}
+    order = {"stats": 0, "quest": 1, "ui": 2, "appearance": 3}
     found.sort(key=lambda f: (order[f[2]], f[0].name.lower(), f[1].lower()))
     return found
 
@@ -147,12 +187,16 @@ def classify_texts(texts: Iterable[tuple[str, str, str]]) -> dict[str, dict[str,
         elif kind == "ui":
             for h in HANDLE.finditer(text):
                 put(h.group(1), "ui", "", "name")
+        elif kind == "appearance":
+            for uid, slot in appearance_lines(text):
+                put(uid, "appearance", slot, "name")
     return best
 
 
-def classify_game(game: Path, backend, log: Callable[[str], None] = lambda m: None) -> dict[str, dict[str, Any]]:
-    resources = discover(game, backend)
-    log(f"讀取 {len(resources)} 個遊戲資料檔（數值、任務日誌、介面）……")
+def classify_game(game: Path, backend, log: Callable[[str], None] = lambda m: None,
+                  kinds: set[str] | None = None) -> dict[str, dict[str, Any]]:
+    resources = discover(game, backend, kinds)
+    log(f"讀取 {len(resources)} 個遊戲資料檔（數值、任務日誌、介面、創角外觀）……")
     return classify_texts(read_texts(game, backend, resources, log))
 
 
