@@ -495,6 +495,65 @@ class Workspace:
         rows.sort(key=lambda r: (order.get(r["slot"], len(order)), r["slot"], r["en"].casefold(), r["batch"], r["id"]))
         return rows
 
+    # ------------------------------------------------------------ item names
+    def items_review(self, links: list[dict[str, Any]], mismatch_only: bool = False) -> list[dict[str, Any]]:
+        """Item names next to their descriptions and book texts. `links` are
+        {name, dn, desc, book} ContentUid records from the game's item data.
+        One row per (name unit, translation); `items` lists each distinct
+        description/book pair. `titleMismatch` marks names whose book text opens
+        with a bold title equal to the English name but translated differently."""
+        from bg3loc.ai.items import book_title, same_name
+        wanted = {x for ln in links for x in (ln["dn"], ln["desc"], ln["book"]) if x}
+        where: dict[str, tuple[str, int, str, str | None]] = {}
+        for b in self.meta()["batches"]:
+            units = self.units(b["id"])
+            done = self.done(b["id"])
+            for i, u in units.items():
+                rec = done.get(i)
+                for uid in u["uids"]:
+                    if uid in wanted:
+                        zh = (rec.get("uid") or {}).get(uid, rec["zh"]) if rec else None
+                        where[uid] = (b["id"], i, u["en"], zh)
+
+        def ref(uid: str | None, cut: int | None = None) -> dict[str, Any] | None:
+            if not uid or uid not in where:
+                return None
+            batch, i, en, zh = where[uid]
+            out: dict[str, Any] = {"batch": batch, "id": i,
+                                   "en": en[:cut] if cut else en, "zh": zh[:cut] if cut and zh else zh}
+            if cut:
+                title_en, title_zh = book_title(en), book_title(zh)
+                if title_en:
+                    out["title"] = {"en": title_en, "zh": title_zh}
+            return out
+
+        rows: dict[tuple[str, int, str | None], dict[str, Any]] = {}
+        for ln in links:
+            if ln["dn"] not in where:
+                continue
+            batch, i, en, zh = where[ln["dn"]]
+            row = rows.setdefault((batch, i, zh), {"batch": batch, "id": i, "en": en, "zh": zh, "items": []})
+            desc, book = ref(ln["desc"]), ref(ln["book"], 200)
+            for item in row["items"]:
+                if item.get("desc") == desc and item.get("book") == book:
+                    if ln["name"] and ln["name"] not in item["names"]:
+                        item["names"].append(ln["name"])
+                    break
+            else:
+                item = {"names": [ln["name"]] if ln["name"] else []}
+                if desc:
+                    item["desc"] = desc
+                if book:
+                    item["book"] = book
+                row["items"].append(item)
+            title = (book or {}).get("title")
+            if title and same_name(title["en"], en) and title["zh"] and zh \
+                    and not same_name(title["zh"], zh):
+                row["titleMismatch"] = True
+        out = [r for r in rows.values() if r.get("titleMismatch") or not mismatch_only]
+        out.sort(key=lambda r: (r["en"].casefold(), r["batch"], r["id"]))
+        return out
+
     # ------------------------------------------------------------ submit
     def submit(self, path: Path, agent: str, batch: str | None = None) -> dict[str, Any]:
         agent = _agent_name(agent)

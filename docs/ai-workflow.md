@@ -175,6 +175,20 @@ bg3loc ai extract --game-dir '<BG3>' --output '<新工作區>' --speakers auto
 - `mixed`：這個翻譯單位還套用到不是外觀選項的 uid（例如同名的被動能力）；列上的 `uids` 就是屬於外觀選項的那幾個，用 revise 的 `uid` 覆寫只改它們。
 - 輸出含遊戲文字，只供自己校對，不要公開。
 
+### 物品名對照說明與書本內容：`ai items`
+
+`ai items --dir <工作區> [--output FILE] [--mismatch-only]`：從遊戲讀取物品模板（`Public/*/RootTemplates/_merged.lsf`）、關卡裡放置的物品（`Mods/*/Levels/*/Items/_merged.lsf`）和書本內文表（檔名含 book 的 `Localization/*.lsf`），全部唯讀。
+
+- 每個物品節點有 `DisplayName`（名稱）和 `Description`（說明）兩個語言 handle；可閱讀的物品另有 `BookId`，對到書本內文表裡的一篇內文（`TranslatedStringKey` 的 `UUID` → `Content`）。節點沒寫的欄位沿用 `ParentTemplateId` 指向的上層模板。
+- 工具依此把工作區裡每個物品名和它的說明、內文並列，寫到 `<工作區>/review/items.jsonl`，每行 `{"batch","id","en","zh","items":[{"names","desc"?,"book"?}],"titleMismatch"?}`：
+  - `names`：用到這個名稱的物品內部名稱（例如 `BOOK_...`），方便辨認是書、武器還是雜物。
+  - `desc`：說明的 `batch`、`id`、`en`、`zh`。
+  - `book`：內文的 `batch`、`id`，開頭 200 字的 `en`、`zh`；內文以粗體標題開頭時另列 `title`（`en`、`zh`）。
+  - 同一個名稱對到好幾組不同的說明或內文時，`items` 每組列一項。
+- `titleMismatch`：內文的粗體標題和物品名英文相同，兩邊譯文卻不同。`--mismatch-only` 只輸出這些列。
+- 校對方式：照說明和內文判斷名稱的意思（見[介面與遊戲機制字串](UI_STRINGS.md)第四節）；要修改時照 `ai revise` 的格式寫。同一個名稱用在不同東西上時，用 revise 的 `uid` 覆寫分開。
+- 輸出含遊戲文字，只供自己校對，不要公開。
+
 ### 重建語言檔：`ai build`
 
 驗證全部已接受的譯文並重建完整語言 PAK（含未改動的官方譯文，**僅供自用**）。若遊戲語言檔在提取後有變動，會以 SOURCE_CHANGED 拒絕。

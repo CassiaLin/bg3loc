@@ -109,7 +109,8 @@ def discover(game: Path, backend, kinds: set[str] | None = None) -> list[tuple[P
 def read_texts(game: Path, backend, resources: list[tuple[Path, str, str]],
                log: Callable[[str], None] = lambda m: None) -> Iterator[tuple[str, str, str]]:
     """Yield (internal path, kind, text). One LSLib process reads everything when
-    PowerShell 7 is available; otherwise files are extracted one by one."""
+    PowerShell 7 is available; otherwise files are extracted one by one. Binary
+    .lsf resources come back as LSX text."""
     probe = backend.probe() if hasattr(backend, "probe") else None
     lslib = probe.executable.parent if probe is not None and getattr(probe, "executable", None) else None
     pwsh = shutil.which("pwsh")
@@ -135,6 +136,11 @@ def read_texts(game: Path, backend, resources: list[tuple[Path, str, str]],
         for n, (package, path, kind) in enumerate(resources, 1):
             dest = tmp / f"{n}{Path(path).suffix}"
             backend.extract_single_file(package, path, dest)
+            if dest.suffix.lower() == ".lsf":
+                lsx = dest.with_suffix(".lsx")
+                backend.convert_resource(dest, lsx)
+                dest.unlink(missing_ok=True)
+                dest = lsx
             yield path, kind, dest.read_text(encoding="utf-8-sig", errors="replace")
             dest.unlink(missing_ok=True)
             if n % 100 == 0:

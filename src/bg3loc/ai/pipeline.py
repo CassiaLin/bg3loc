@@ -213,6 +213,33 @@ def _game_classes(game: Path) -> dict[str, dict[str, Any]]:
     return classify_game(game, backend)
 
 
+def items_review(root: Path, output: Path | None = None, mismatch_only: bool = False,
+                 log: Log = print) -> dict[str, Any]:
+    """List the workspace's item names next to their descriptions and book
+    texts, read afresh from the game's item templates, level items and book
+    tables (read-only)."""
+    from bg3loc.ai.items import read_item_links
+    from bg3loc.backends import backend_from_probe, resolve_backend
+    ws = Workspace(root)
+    backend = backend_from_probe(resolve_backend())
+    if backend is None:
+        raise WorkspaceError("BACKEND_UNAVAILABLE", "找不到 Divine.exe（LSLib），請設定 BG3LOC_DIVINE_EXE")
+    log("讀取遊戲的物品資料……")
+    links = read_item_links(Path(ws.meta()["game"]), backend, log)
+    rows = ws.items_review(links, mismatch_only)
+    dest = Path(output) if output else ws.root / "review" / "items.jsonl"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("w", encoding="utf-8", newline="\n") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return {"status": "ok", "output": str(dest), "rows": len(rows),
+            "withDescription": sum(1 for r in rows if any("desc" in it for it in r["items"])),
+            "withBook": sum(1 for r in rows if any("book" in it for it in r["items"])),
+            "titleMismatch": sum(1 for r in rows if r.get("titleMismatch")),
+            "note": "每列是一個物品名和它的說明、書本內文；照說明判斷名稱的意思，"
+                    "要修改時照 revise 格式寫 batch、id、zh"}
+
+
 def appearance_review(root: Path, output: Path | None = None, log: Log = print) -> dict[str, Any]:
     """List the workspace's character-creation option names by slot, read
     afresh from the game's character-creation files (read-only)."""
