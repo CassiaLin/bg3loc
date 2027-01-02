@@ -193,7 +193,7 @@ Dungeons & Dragons、D&D 及相關名稱為 Wizards of the Coast 的商標。部
 | Oath of the Crown | 王冠之誓 |
 | Oath of Vengeance | 復仇之誓 |
 | Oathbreaker | 破誓者 |
-| Shadow magic | 幽影魔法 |
+| Shadow Magic | 幽影魔法 |
 | War Magic | 戰爭魔法 |
 | Way of the Drunken Master | 醉拳宗 |
 | Wild Magic | 狂野魔法 |
@@ -204,9 +204,9 @@ Dungeons & Dragons、D&D 及相關名稱為 Wizards of the Coast 的商標。部
 |---|---|
 | Acolyte of Nature | 自然侍僧 |
 | Action Surge | 動作如潮 |
-| Arcane Charge | 秘法衝鋒 |
+| Arcane Charge | 祕法衝鋒 |
 | Arcane Recovery | 奧術恢復 |
-| Arcane Shot | 秘法射擊 |
+| Arcane Shot | 祕法射擊 |
 | Arcane Ward | 奧術結界 |
 | Archdruid | 大德魯伊 |
 | Armour of Hexes | 咒術護甲 |
@@ -377,7 +377,7 @@ Dungeons & Dragons、D&D 及相關名稱為 Wizards of the Coast 的商標。部
 | Ascendant Step | 躍升步伐 |
 | Beast Speech | 野獸之語 |
 | Beguiling Influence | 誘導話術 |
-| Book of Ancient Secrets | 遠古奧秘之書 |
+| Book of Ancient Secrets | 遠古奧祕之書 |
 | Careful Spell | 謹慎法術 |
 | Clench of the North Wind | 北風之握 |
 | Commander's Strike | 指揮攻擊 |
@@ -534,9 +534,9 @@ Dungeons & Dragons、D&D 及相關名稱為 Wizards of the Coast 的商標。部
 | Alter Self | 變身術 |
 | Animal Friendship | 化獸為友 |
 | Animate Dead | 活化死屍 |
-| Arcane Eye | 秘法眼 |
-| Arcane Gate | 秘法門 |
-| Arcane Lock | 秘法鎖 |
+| Arcane Eye | 祕法眼 |
+| Arcane Gate | 祕法門 |
+| Arcane Lock | 祕法鎖 |
 | Armour of Agathys | 艾嘉西斯之鎧 |
 | Arms of Hadar | 哈達之臂 |
 | Bane | 災禍術 |
